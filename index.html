@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResQAssist | Smart Disaster Management Chatbot</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <h1 class="logo">ResQAssist</h1>
+    <nav class="nav-links">
+      <a href="{{ url_for('home') }}" class="active">Home</a>
+      <a href="{{ url_for('about') }}">About</a>
+      <a href="{{ url_for('chat') }}">Chatbot</a>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-content">
+      <h2>Your Smart Disaster Response Companion</h2>
+      <p>Be ready, stay safe. Get instant guidance during emergencies with our AI-powered assistant.</p>
+      <a href="{{ url_for('chat') }}" class="btn">Start Chat</a>
+    </div>
+  </section>
+
+  <!-- Disaster Info Section -->
+  <section class="disaster-section">
+    <h2>Stay Informed, Stay Prepared</h2>
+    <div class="card-container">
+      <div class="card"><h3>🌊 Floods</h3><p>Know how to act before and during floods.</p></div>
+      <div class="card"><h3>🌋 Earthquakes</h3><p>Learn quick safety measures to protect yourself.</p></div>
+      <div class="card"><h3>🔥 Fires</h3><p>Get tips to stay safe from fire hazards.</p></div>
+      <div class="card"><h3>🌪️ Cyclones</h3><p>Prepare and stay calm during storm warnings.</p></div>
+      <div class="card"><h3>🦠 Pandemic</h3><p>Precautions and safety actions during outbreaks.</p></div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>🚨 Emergency Helpline: 112 | National Disaster Helpline: 1078</p>
+    <p>© 2025 ResQAssist. All Rights Reserved.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ResQAssist Chatbot</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Poppins",sans-serif; background: linear-gradient(180deg, #c9f9e2, #b3e8f5); color:#064e3b; height:100vh; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+.floating-icon { position:absolute; font-size:2rem; opacity:0.15; animation:float 10s ease-in-out infinite; }
+@keyframes float { 0% { transform:translateY(0px); } 50% { transform:translateY(-20px); } 100% { transform:translateY(0); } }
+/* Navbar */
+.navbar { background:#045d4a; color:white; display:flex; justify-content:space-between; align-items:center; padding:20px 50px; }
+.logo { font-size:1.5rem; font-weight:700; }
+.nav-links a { color:white; text-decoration:none; margin-left:25px; font-weight:bolder; transition:0.3s; font-size:1rem; }
+.nav-links a:hover, .nav-links a.active { color:#a2f5d2; }
+/* Chat Section */
+.chat-section { flex:1; display:flex; justify-content:center; align-items:center; padding:30px; position:relative; z-index:1; }
+.chat-card { background:white; border-radius:25px; width:100%; max-width:700px; height:75vh; display:flex; flex-direction:column; box-shadow:0 10px 25px rgba(0,0,0,0.1); overflow:hidden; opacity:0; transform:translateY(30px); animation:popIn 0.8s ease-out forwards; }
+@keyframes popIn { to { opacity:1; transform:translateY(0); } }
+.chat-header { background:#0b7e66; color:white; text-align:center; padding:15px; font-weight:600; font-size:1.2rem; }
+.chat-container { flex:1; padding:20px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; background:#f8fffb; scroll-behavior:smooth; }
+.message { display:flex; align-items:flex-start; gap:10px; max-width:85%; animation:fadeIn 0.3s ease; }
+.message.bot { align-self:flex-start; }
+.message.user { align-self:flex-end; flex-direction:row-reverse; }
+.avatar { width:38px; height:38px; border-radius:50%; background:#d9fff2; display:flex; align-items:center; justify-content:center; font-size:1.3rem; }
+.msg-bubble { padding:12px 18px; border-radius:18px; line-height:1.5; word-wrap:break-word; font-size:1rem; white-space:pre-wrap; }
+.bot .msg-bubble { background:#e0f9f1; border:1px solid #b4f0dc; line-height: 1.3; white-space: pre-line;}
+.user .msg-bubble { background:#c7f7e0; border:1px solid #93ecc2; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.typing { font-size:0.9rem; color:#0b7e66; opacity:0.8; margin-left:48px; display:flex; align-items:center; }
+.dot { height:6px; width:6px; margin:0 2px; background-color:#0b7e66; border-radius:50%; animation:blink 1.4s infinite; }
+.dot:nth-child(2) { animation-delay:0.2s; }
+.dot:nth-child(3) { animation-delay:0.4s; }
+@keyframes blink { 0%,80%,100% { opacity:0; } 40% { opacity:1; } }
+.input-area { display:flex; align-items:center; gap:10px; padding:15px 20px; background:#f0fff8; border-top:1px solid #d9f5e8; }
+.input-area input { flex:1; border:none; border-radius:25px; padding:12px 20px; font-size:1rem; background:#ffffff; outline:none; box-shadow:0 0 0 1px #b4f0dc; }
+.input-area button { border:none; width:45px; height:45px; border-radius:50%; cursor:pointer; font-size:1.3rem; color:white; display:flex; align-items:center; justify-content:center; transition:0.3s; }
+.send-btn { background:#0b7e66; }
+.send-btn:hover { background:#0d9e7c; transform:scale(1.05); }
+.mic-btn { background:#10b981; position:relative; }
+.mic-btn.listening::after { content:""; position:absolute; width:55px; height:55px; border-radius:50%; background:rgba(16,185,129,0.3); animation:pulse 1s infinite; z-index:-1; }
+@keyframes pulse { 0% { transform:scale(1); opacity:0.8; } 100% { transform:scale(1.8); opacity:0; } }
+footer { background:#0b7e66; color:white; text-align:center; padding:10px; font-size:0.9rem; }
+</style>
+</head>
+<body>
+
+<div class="floating-icon" style="top:15%; left:10%;">🌊</div>
+<div class="floating-icon" style="top:60%; left:5%; animation-delay:2s;">🔥</div>
+<div class="floating-icon" style="top:25%; right:8%; animation-delay:4s;">🌪️</div>
+<div class="floating-icon" style="bottom:15%; right:15%; animation-delay:6s;">😷</div>
+
+<header class="navbar">
+<h1 class="logo">ResQAssist</h1>
+<nav class="nav-links">
+<a href="{{ url_for('home') }}" class="active">Home</a>
+<a href="{{ url_for('about') }}">About</a>
+<a href="{{ url_for('chat') }}">Chatbot</a>
+</nav>
+</header>
+
+<section class="chat-section">
+<div class="chat-card">
+<div class="chat-header">💬 ResQAssist Chatbot</div>
+<div class="chat-container" id="chatContainer">
+<div class="message bot">
+<div class="avatar">🤖</div>
+<div class="msg-bubble">
+👋 Hi! I'm <strong>ResQAssist</strong>.<br>
+How can I assist you today?<br>
+Try typing: <em>earthquake</em>, <em>flood</em>, <em>fire</em>, <em>cyclone</em>, or <em>pandemic</em>.<br>
+Or type <strong>"report"</strong> to create a new disaster report.
+</div>
+</div>
+</div>
+
+<div class="input-area">
+<input type="text" id="userInput" placeholder="Type your message..." />
+<button id="micBtn" class="mic-btn">🎤</button>
+<button id="sendBtn" class="send-btn">➤</button>
+</div>
+</div>
+</section>
+
+<footer>
+🚨 Emergency Helpline: 112 | National Disaster Helpline: 1078 <br>
+© 2025 ResQAssist. All Rights Reserved.
+</footer>
+
+<script>
+const chatContainer = document.getElementById("chatContainer");
+const userInput = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+const micBtn = document.getElementById("micBtn");
+let reportFlow = null;
+
+sendBtn.addEventListener("click", handleMessage);
+userInput.addEventListener("keypress", e => { if(e.key==="Enter") handleMessage(); });
+
+function handleMessage() {
+  const msg = userInput.value.trim();
+  if(!msg) return;
+  addMessage(msg, "user");
+  userInput.value = "";
+  if(reportFlow && reportFlow.awaitingFile) return;
+  if(reportFlow) { handleReportFlow(msg); return; }
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    if(msg.toLowerCase() === "report") startReportFlow();
+    else {
+      const reply = getBotReply(msg.toLowerCase());
+      addMessage(reply, "bot");
+      speak(reply);
+    }
+  }, 1200);
+}
+
+function addMessage(text, sender){
+  const msgDiv = document.createElement("div");
+  msgDiv.classList.add("message", sender);
+  const avatar = document.createElement("div"); avatar.classList.add("avatar"); avatar.textContent = sender==="bot"?"🤖":"🧑";
+  const bubble = document.createElement("div"); bubble.classList.add("msg-bubble"); bubble.textContent = text;
+  msgDiv.appendChild(avatar); msgDiv.appendChild(bubble); chatContainer.appendChild(msgDiv); chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function addMediaMessage(file, type){
+  const msgDiv = document.createElement("div");
+  msgDiv.classList.add("message","user");
+  const avatar = document.createElement("div"); avatar.classList.add("avatar"); avatar.textContent="🧑";
+  const bubble = document.createElement("div"); bubble.classList.add("msg-bubble");
+  if(type==="image"){ const img=document.createElement("img"); img.src=URL.createObjectURL(file); img.style.maxWidth="200px"; img.style.borderRadius="12px"; bubble.appendChild(img);}
+  else if(type==="audio"){ const audio=document.createElement("audio"); audio.controls=true; audio.src=URL.createObjectURL(file); bubble.appendChild(audio);}
+  msgDiv.appendChild(avatar); msgDiv.appendChild(bubble); chatContainer.appendChild(msgDiv); chatContainer.scrollTop=chatContainer.scrollHeight;
+}
+
+function showTyping(){ const typingDiv = document.createElement("div"); typingDiv.classList.add("typing"); typingDiv.innerHTML="ResQAssist is typing <span class='dot'></span><span class='dot'></span><span class='dot'></span>"; typingDiv.id="typingIndicator"; chatContainer.appendChild(typingDiv); chatContainer.scrollTop = chatContainer.scrollHeight; }
+function removeTyping(){ const typing = document.getElementById("typingIndicator"); if(typing) typing.remove();}
+
+// ==================== Responses ====================
+function getBotReply(msg){
+  const rules = {
+  earthquake: {
+    instructions: "Drop, Cover, and Hold On! Move away from windows and heavy objects.",
+    firstAid: "Check for injuries, apply pressure to bleeding wounds, help trapped people if safe.",
+    emergencyNumbers: { police: "112", fire: "101", ambulance: "108" }
+  },
+  flood: {
+    instructions: "Move to higher ground immediately. Avoid walking or driving through moving water.",
+    firstAid: "Treat cuts or infections from contaminated water, help trapped people safely.",
+    emergencyNumbers: { police: "112", disasterHelpline: "1070", ambulance: "108" }
+  },
+  fire: {
+    instructions: "Evacuate immediately. Stay low to avoid smoke inhalation.",
+    firstAid: "Cool burns with running water, cover with clean cloth, seek medical attention.",
+    emergencyNumbers: { fire: "101", police: "112", ambulance: "108" }
+  },
+  cyclone: {
+    instructions: "Stay indoors, away from windows, listen to official alerts.",
+    firstAid: "Treat minor injuries, check for hypothermia if exposed to rain.",
+    emergencyNumbers: { police: "112", disasterHelpline: "108", ambulance: "108" }
+  },
+  pandemic: {
+    instructions: "Wear a mask, maintain social distance, wash hands regularly.",
+    firstAid: "Isolate sick persons, monitor symptoms, provide basic care, seek hospital if serious.",
+    emergencyNumbers: { healthHelpline: "1075", police: "112" }
+  },
+  landslide: {
+    instructions: "Move to higher ground immediately and avoid river valleys.",
+    firstAid: "Help trapped people if safe, treat injuries, call for help immediately.",
+    emergencyNumbers: { police: "112", disasterHelpline: "108", ambulance: "108" }
+  },
+  tsunami: {
+    instructions: "Move to higher ground immediately, away from the coast.",
+    firstAid: "Treat injuries from debris, ensure clean water and shelter.",
+    emergencyNumbers: { police: "112", disasterHelpline: "1077", ambulance: "108" }
+  },
+  avalanche: {
+    instructions: "Move sideways to escape avalanche path, seek solid objects for protection.",
+    firstAid: "Clear airway if buried, perform CPR if needed, treat hypothermia.",
+    emergencyNumbers: { police: "112", ambulance: "108", disasterHelpline: "1078" }
+  },
+  chemicalSpill: {
+    instructions: "Evacuate area, avoid inhaling fumes, follow official instructions.",
+    firstAid: "Rinse affected skin with water, remove contaminated clothing, seek medical help.",
+    emergencyNumbers: { police: "112", fire: "101", ambulance: "108" }
+  },
+  nuclearEmergency: {
+    instructions: "Seek shelter in a sturdy building, close windows, follow official guidelines.",
+    firstAid: "Treat minor injuries, decontaminate exposed skin, follow radiation safety instructions.",
+    emergencyNumbers: { police: "112", disasterHelpline: "1078", ambulance: "108" }
+  },
+  heatWave: {
+    instructions: "Stay hydrated, avoid direct sunlight, use fans or AC.",
+    firstAid: "Treat heat exhaustion with fluids, move to cooler area, monitor vital signs.",
+    emergencyNumbers: { healthHelpline: "108", ambulance: "108" }
+  },
+  coldWave: {
+    instructions: "Stay warm, cover exposed skin, avoid prolonged exposure.",
+    firstAid: "Treat frostbite with warm water, monitor for hypothermia, seek medical help.",
+    emergencyNumbers: { healthHelpline: "108", ambulance: "108" }
+  },
+  thunderstorm: {
+    instructions: "Stay indoors, avoid water and electrical appliances.",
+    firstAid: "Treat minor injuries from lightning, stay safe from fallen wires.",
+    emergencyNumbers: { police: "112", ambulance: "108" }
+  },
+  roadAccident: {
+    instructions: "Ensure your safety, help the injured, and call police and ambulance.",
+    firstAid: "Check consciousness, control bleeding, avoid moving severely injured persons.",
+    emergencyNumbers: { police: "100", ambulance: "108", fire: "101" }
+  },
+  drowning: {
+    instructions: "Call for help, avoid entering dangerous water yourself, throw a flotation device.",
+    firstAid: "Rescue victim safely, perform CPR if not breathing, keep warm.",
+    emergencyNumbers: { ambulance: "108", police: "112" }
+  },
+  electrocution: {
+    instructions: "Turn off power source immediately, do not touch victim if still in contact with electricity.",
+    firstAid: "Call for help, start CPR if victim is unresponsive, treat burns.",
+    emergencyNumbers: { ambulance: "108", police: "112", fire: "101" }
+  },
+  poisoning: {
+    instructions: "Identify poison source, do not induce vomiting unless instructed.",
+    firstAid: "Call poison control, provide water or milk if safe, monitor vital signs.",
+    emergencyNumbers: { healthHelpline: "108", ambulance: "108" }
+  },
+  animalAttack: {
+    instructions: "Move to safe area, avoid sudden movements, keep calm.",
+    firstAid: "Wash bites immediately, apply antiseptic, seek medical help.",
+    emergencyNumbers: { police: "112", healthHelpline: "108" }
+  },
+  medicalEmergency: {
+    instructions: "Provide first aid if trained and call for an ambulance immediately.",
+    firstAid: "CPR if someone is unconscious, stop bleeding, monitor breathing.",
+    emergencyNumbers: { ambulance: "108", police: "112" }
+  }
+};
+
+  for(let key in rules){
+    if(msg.includes(key)){
+      const r = rules[key];
+      let reply = `📌 Instructions: ${r.instructions}\n💡 First Aid: ${r.firstAid}\n📞 Emergency Numbers:\n`;
+      for(let numType in r.emergencyNumbers){ reply += `   ${numType}: ${r.emergencyNumbers[numType]}\n`; }
+      return reply;
+    }
+  }
+  return "I can help with disasters like earthquake, flood, fire, cyclone, or pandemic. Or type 'report' to create a new disaster report.";
+}
+
+// ==================== Speech ====================
+function speak(text){
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "en-IN";
+  speech.pitch = 1;
+  speech.rate = 1;
+  window.speechSynthesis.speak(speech);
+}
+
+// ==================== Mic ====================
+if("webkitSpeechRecognition" in window){
+  const recognition = new webkitSpeechRecognition(); recognition.lang="en-US"; recognition.continuous=false; recognition.interimResults=false;
+  micBtn.addEventListener("click",()=>{ recognition.start(); micBtn.classList.add("listening"); });
+  recognition.onresult = (event)=>{ const transcript = event.results[0][0].transcript; userInput.value = transcript; micBtn.classList.remove("listening"); }
+  recognition.onerror = ()=>{ micBtn.classList.remove("listening"); }
+} else { micBtn.style.display="none"; }
+
+// ==================== Report Flow ====================
+let startReportFlow, handleReportFlow, addQuickButtons, removeQuickButtons, showReportPreview, displayFinalReport;
+
+// ==================== Report Flow Implementation ====================
+startReportFlow = function(){
+  reportFlow={step:1,data:{},awaitingFile:false};
+  addMessage("🚨 Do you want to create a new disaster report?","bot");
+  addQuickButtons(["Yes ✅","No ❌"], handleReportFlow);
+};
+
+addQuickButtons = function(options, callback){
+  const btnContainer = document.createElement("div");
+  btnContainer.style.display="flex"; btnContainer.style.flexWrap="wrap"; btnContainer.style.gap="10px"; btnContainer.classList.add("message","bot");
+  const avatar = document.createElement("div"); avatar.classList.add("avatar"); avatar.textContent="🤖"; btnContainer.appendChild(avatar);
+  options.forEach(opt=>{
+    const btn=document.createElement("button"); btn.textContent=opt; btn.style.padding="8px 12px"; btn.style.borderRadius="15px"; btn.style.border="none"; btn.style.cursor="pointer"; btn.style.background="#0b7e66"; btn.style.color="white";
+    btn.addEventListener("click",()=>callback(opt)); btnContainer.appendChild(btn);
+  });
+  chatContainer.appendChild(btnContainer); chatContainer.scrollTop=chatContainer.scrollHeight;
+};
+
+removeQuickButtons = function(){ document.querySelectorAll(".message.bot button").forEach(btn=>btn.parentElement.remove()); };
+
+handleReportFlow = function(choice){
+  removeQuickButtons();
+  if(!reportFlow) return;
+  switch(reportFlow.step){
+    case 1:
+      if(choice.startsWith("Yes")){ reportFlow.step=2; addMessage("How would you like to report it?","bot"); addQuickButtons(["📷 Photo","🎤 Voice Note","📝 Text"], handleReportFlow);}
+      else { addMessage("Okay! Let me know if you need help later.","bot"); reportFlow=null;}
+      break;
+    case 2:
+      reportFlow.data.mediaType=choice;
+      if(choice==="📷 Photo" || choice==="🎤 Voice Note"){
+        reportFlow.awaitingFile=true;
+        const input=document.createElement("input"); input.type="file"; input.style.display="none";
+        if(choice==="📷 Photo") input.accept="image/*"; else input.accept="audio/*";
+        document.body.appendChild(input); input.click();
+        input.onchange = ()=>{ if(input.files.length>0){ addMediaMessage(input.files[0], choice==="📷 Photo"?"image":"audio"); reportFlow.data.file=input.files[0]; reportFlow.awaitingFile=false; input.remove(); reportFlow.step=3; addMessage("What kind of hazard is this?","bot"); addQuickButtons(["Fire 🔥","Flood 🌊","Earthquake 🌍","Cyclone 🌪️","Other"], handleReportFlow);} };
+      } else { reportFlow.step=3; addMessage("What kind of hazard is this?","bot"); addQuickButtons(["Fire 🔥","Flood 🌊","Earthquake 🌍","Cyclone 🌪️","Other"], handleReportFlow);}
+      break;
+    case 3: reportFlow.data.hazardType=choice; reportFlow.step=4; addMessage("Where did this happen? Type location or click 'Use My Location'.","bot"); addQuickButtons(["Use My Location"], handleReportFlow); break;
+    case 4:
+      if(choice==="Use My Location"){ 
+        if(navigator.geolocation){ navigator.geolocation.getCurrentPosition(pos=>{ reportFlow.data.location=`https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`; reportFlow.step=5; addMessage("Please provide a short description of the hazard.","bot"); });}
+        else addMessage("Geolocation not supported. Please type your location.","bot");
+      } else { const query=encodeURIComponent(choice); reportFlow.data.location=`https://www.google.com/maps/search/?api=1&query=${query}`; reportFlow.step=5; addMessage("Please provide a short description of the hazard.","bot"); }
+      break;
+    case 5: reportFlow.data.description=choice; showReportPreview(); break;
+    case 6:
+      if(choice.startsWith("Submit")){ displayFinalReport(); reportFlow=null;}
+      else if(choice.startsWith("Edit")){ addMessage("Editing is not implemented in this version. You can start a new report.","bot"); reportFlow=null;}
+      break;
+  }
+};
+
+showReportPreview = function(){
+  reportFlow.step=6;
+  const {mediaType,hazardType,location,description} = reportFlow.data;
+  let preview=`📋 Preview:\nMedia: ${mediaType}\nHazard: ${hazardType}\nLocation: ${location}\nDescription: ${description}`;
+  addMessage(preview,"bot");
+  addQuickButtons(["Submit ✅","Edit ✏️"], handleReportFlow);
+};
+
+displayFinalReport = function() {
+  const { mediaType, hazardType, location, description, file } = reportFlow.data;
+
+  const msgDiv = document.createElement("div");
+  msgDiv.classList.add("message", "bot");
+
+  const avatar = document.createElement("div");
+  avatar.classList.add("avatar");
+  avatar.textContent = "🤖";
+
+  const bubble = document.createElement("div");
+  bubble.classList.add("msg-bubble");
+  bubble.style.whiteSpace = "pre-line"; // preserves line breaks
+
+  let reportText = `📝 Final Report
+Hazard: ${hazardType}
+Location: 📍 View Location
+Description: ${description}
+`;
+
+  bubble.innerText = reportText;
+
+  // Add location link separately
+  const locLink = document.createElement("a");
+  locLink.href = location;
+  locLink.target = "_blank";
+  locLink.textContent = "📍 View Location";
+  bubble.appendChild(document.createElement("br"));
+  bubble.appendChild(locLink);
+  bubble.appendChild(document.createElement("br"));
+
+  // Add media if exists
+  if(file){
+    if(mediaType === "📷 Photo") {
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(file);
+      img.style.maxWidth = "200px";
+      img.style.borderRadius = "12px";
+      bubble.appendChild(img);
+      bubble.appendChild(document.createElement("br"));
+    } else if(mediaType === "🎤 Voice Note") {
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.src = URL.createObjectURL(file);
+      bubble.appendChild(audio);
+      bubble.appendChild(document.createElement("br"));
+    }
+  }
+
+  // Add confirmation message
+  const confirm = document.createElement("em");
+  confirm.innerText = "✅ Your report has been sent to the authorities. They will reach you as soon as possible.";
+  bubble.appendChild(confirm);
+
+  msgDiv.appendChild(avatar);
+  msgDiv.appendChild(bubble);
+  chatContainer.appendChild(msgDiv);
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+};
+
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About | ResQAssist</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <h1 class="logo">ResQAssist</h1>
+    <nav class="nav-links">
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('about') }}" class="active">About</a>
+      <a href="{{ url_for('chat') }}">Chatbot</a>
+    </nav>
+  </header>
+
+  <!-- About Section -->
+  <section class="about-page">
+    <div class="about-container">
+      <h2>About <span class="highlight">ResQAssist</span></h2>
+      <p>
+        <strong>ResQAssist</strong> is a smart disaster management chatbot designed to provide 
+        quick, reliable, and life-saving guidance during emergencies. It combines AI technology 
+        with simplicity to assist people in making the right decisions in crisis situations.
+      </p>
+
+      <h3>🌟 Key Features</h3>
+      <ul>
+        <li>Offline, rule-based chatbot for instant response</li>
+        <li>Voice interaction and text-to-speech support</li>
+        <li>Emergency mode with one-tap instant actions</li>
+        <li>Preparedness, rescue, and first-aid guidance</li>
+        <li>Fully responsive design for mobile and desktop</li>
+      </ul>
+
+      <h3>👩‍💻 Developed by</h3>
+      <p>
+        <strong>Anish Fathima N</strong>
+      </p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>📧 Contact: resqassist.help@gmail.com | © 2025 ResQAssist. All Rights Reserved.</p>
+  </footer>
+</body>
+</html>
